@@ -1,3 +1,4 @@
 .vibecontrol-mode
 .claude/settings.local.json
 CLAUDE.local.md
+.env
