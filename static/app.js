@@ -9,9 +9,12 @@ const sidebarOverlay = document.getElementById("sidebar-overlay");
 const newChatBtn = document.getElementById("new-chat-btn");
 const conversationList = document.getElementById("conversation-list");
 const darkModeToggle = document.getElementById("dark-mode-toggle");
+const modelSelector = document.getElementById("model-selector");
+const streamingIndicator = document.getElementById("streaming-indicator");
 
 const STORAGE_KEY = "claude-chat-conversations";
 const DARK_MODE_KEY = "claude-chat-dark-mode";
+const MODEL_KEY = "claude-chat-model";
 
 let conversations = [];
 let currentConversationId = null;
@@ -22,6 +25,7 @@ initDarkMode();
 loadConversations();
 renderSidebar();
 initSidebarState();
+loadModels();
 
 // --- Dark Mode ---
 function initDarkMode() {
@@ -44,6 +48,36 @@ function setDarkMode(dark) {
 darkModeToggle.addEventListener("click", () => {
     const isDark = document.body.classList.contains("dark");
     setDarkMode(!isDark);
+});
+
+// --- Model Selector ---
+async function loadModels() {
+    try {
+        const res = await fetch("/api/models");
+        const data = await res.json();
+        const saved = localStorage.getItem(MODEL_KEY);
+
+        modelSelector.innerHTML = "";
+        for (const model of data.models) {
+            const opt = document.createElement("option");
+            opt.value = model.id;
+            opt.textContent = model.name;
+            if (saved ? model.id === saved : model.id === data.default) {
+                opt.selected = true;
+            }
+            modelSelector.appendChild(opt);
+        }
+
+        if (!saved) {
+            localStorage.setItem(MODEL_KEY, data.default);
+        }
+    } catch {
+        // Fallback if endpoint unavailable
+    }
+}
+
+modelSelector.addEventListener("change", () => {
+    localStorage.setItem(MODEL_KEY, modelSelector.value);
 });
 
 // --- Sidebar ---
@@ -234,12 +268,14 @@ form.addEventListener("submit", async (e) => {
 
     const assistantEl = appendMessage("assistant", "");
     let fullText = "";
+    let tokenCount = 0;
 
     try {
+        const selectedModel = modelSelector.value || undefined;
         const response = await fetch("/api/chat", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ messages: conv.messages }),
+            body: JSON.stringify({ messages: conv.messages, model: selectedModel }),
         });
 
         if (!response.ok) {
@@ -264,10 +300,16 @@ form.addEventListener("submit", async (e) => {
                 const data = JSON.parse(line.slice(6));
 
                 if (data.type === "content") {
+                    tokenCount++;
                     fullText += data.text;
                     assistantEl.innerHTML = renderMarkdown(fullText);
+                    updateStreamingIndicator("streaming", tokenCount);
                     scrollToBottom();
+                } else if (data.type === "done") {
+                    tokenCount = data.tokens || tokenCount;
+                    updateStreamingIndicator("done", tokenCount);
                 } else if (data.type === "error") {
+                    updateStreamingIndicator("error", tokenCount);
                     throw new Error(data.text);
                 }
             }
@@ -280,9 +322,11 @@ form.addEventListener("submit", async (e) => {
     } catch (err) {
         if (!fullText) {
             assistantEl.innerHTML = '<p style="color:#c00">Error: ' + escapeHtml(err.message) + "</p>";
-            // Remove the failed user message from conversation
             conv.messages.pop();
             saveConversations();
+        }
+        if (tokenCount > 0) {
+            updateStreamingIndicator("error", tokenCount);
         }
     }
 
@@ -300,11 +344,38 @@ function appendMessage(role, content) {
     return el;
 }
 
+let streamingIndicatorTimeout = null;
+
 function setStreaming(streaming) {
     isStreaming = streaming;
     sendBtn.disabled = streaming;
     typingIndicator.classList.toggle("hidden", !streaming);
     if (!streaming) scrollToBottom();
+}
+
+function updateStreamingIndicator(state, tokens) {
+    if (streamingIndicatorTimeout) {
+        clearTimeout(streamingIndicatorTimeout);
+        streamingIndicatorTimeout = null;
+    }
+
+    streamingIndicator.classList.remove("hidden");
+
+    if (state === "streaming") {
+        streamingIndicator.textContent = "Streaming\u2026 " + tokens + " tokens";
+    } else if (state === "done") {
+        streamingIndicator.textContent = "Done \u2014 " + tokens + " tokens";
+        streamingIndicatorTimeout = setTimeout(() => {
+            streamingIndicator.classList.add("hidden");
+            streamingIndicator.textContent = "";
+        }, 3000);
+    } else if (state === "error") {
+        streamingIndicator.textContent = "Error after " + tokens + " tokens";
+        streamingIndicatorTimeout = setTimeout(() => {
+            streamingIndicator.classList.add("hidden");
+            streamingIndicator.textContent = "";
+        }, 3000);
+    }
 }
 
 function scrollToBottom() {

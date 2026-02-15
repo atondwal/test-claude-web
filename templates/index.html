@@ -18,6 +18,7 @@
             <header>
                 <button id="sidebar-toggle" title="Toggle sidebar" aria-label="Toggle sidebar">&#9776;</button>
                 <h1>Claude Chat</h1>
+                <select id="model-selector" title="Select model" aria-label="Select model"></select>
                 <button id="dark-mode-toggle" title="Toggle dark mode" aria-label="Toggle dark mode"></button>
             </header>
             <div id="messages"></div>
@@ -30,6 +31,7 @@
                 <textarea id="message-input" placeholder="Type a message... (Shift+Enter for new line)" rows="1"></textarea>
                 <button type="submit" id="send-btn">Send</button>
             </form>
+            <div id="streaming-indicator" class="hidden"></div>
         </div>
     </div>
     <div id="sidebar-overlay" class="hidden"></div>

@@ -13,6 +13,12 @@ MODEL = os.getenv("CLAUDE_MODEL", "claude-sonnet-4-5-20250929")
 MAX_TOKENS = int(os.getenv("CLAUDE_MAX_TOKENS", "4096"))
 SYSTEM_PROMPT = os.getenv("CLAUDE_SYSTEM_PROMPT", "") or None
 
+AVAILABLE_MODELS = [
+    {"id": "claude-sonnet-4-5-20250929", "name": "Sonnet 4.5"},
+    {"id": "claude-haiku-4-5-20251001", "name": "Haiku 4.5"},
+    {"id": "claude-opus-4-20250514", "name": "Opus 4"},
+]
+
 
 def get_anthropic_client():
     api_key = os.getenv("ANTHROPIC_API_KEY")
@@ -24,6 +30,11 @@ def get_anthropic_client():
 @app.route("/")
 def index():
     return render_template("index.html")
+
+
+@app.route("/api/models")
+def models():
+    return jsonify({"models": AVAILABLE_MODELS, "default": MODEL})
 
 
 @app.route("/api/chat", methods=["POST"])
@@ -40,10 +51,12 @@ def chat():
     if client is None:
         return jsonify({"error": "Missing API key configuration"}), 500
 
+    model = data.get("model", MODEL)
+
     def generate():
         try:
             kwargs = {
-                "model": MODEL,
+                "model": model,
                 "max_tokens": MAX_TOKENS,
                 "messages": messages,
             }
@@ -55,7 +68,10 @@ def chat():
                     event = json.dumps({"type": "content", "text": text})
                     yield f"data: {event}\n\n"
 
-            yield f"data: {json.dumps({'type': 'done'})}\n\n"
+                final = stream.get_final_message()
+                tokens = final.usage.output_tokens
+
+            yield f"data: {json.dumps({'type': 'done', 'tokens': tokens})}\n\n"
         except anthropic.APIError as e:
             error = json.dumps({"type": "error", "text": str(e)})
             yield f"data: {error}\n\n"

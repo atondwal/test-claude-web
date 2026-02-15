@@ -235,6 +235,35 @@ header h1 {
     background: var(--assistant-bg);
 }
 
+/* Model selector */
+#model-selector {
+    padding: 6px 10px;
+    border: 1px solid var(--input-border);
+    border-radius: 8px;
+    background: var(--input-bg);
+    color: var(--input-text);
+    font-size: 13px;
+    font-family: inherit;
+    cursor: pointer;
+    outline: none;
+}
+
+#model-selector:focus {
+    border-color: var(--accent);
+}
+
+/* Streaming indicator */
+#streaming-indicator {
+    text-align: center;
+    padding: 4px 16px;
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+
+#streaming-indicator.hidden {
+    display: none;
+}
+
 #dark-mode-toggle {
     background: none;
     border: none;
