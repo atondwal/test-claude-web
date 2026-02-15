@@ -7,21 +7,32 @@
     <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-    <div id="chat-container">
-        <header>
-            <h1>Claude Chat</h1>
-        </header>
-        <div id="messages"></div>
-        <div id="typing-indicator" class="hidden">
-            <div class="typing-dots">
-                <span></span><span></span><span></span>
+    <div id="app">
+        <aside id="sidebar">
+            <div id="sidebar-header">
+                <button id="new-chat-btn" title="New Chat">+ New Chat</button>
             </div>
+            <div id="conversation-list"></div>
+        </aside>
+        <div id="chat-container">
+            <header>
+                <button id="sidebar-toggle" title="Toggle sidebar" aria-label="Toggle sidebar">&#9776;</button>
+                <h1>Claude Chat</h1>
+                <button id="dark-mode-toggle" title="Toggle dark mode" aria-label="Toggle dark mode"></button>
+            </header>
+            <div id="messages"></div>
+            <div id="typing-indicator" class="hidden">
+                <div class="typing-dots">
+                    <span></span><span></span><span></span>
+                </div>
+            </div>
+            <form id="chat-form">
+                <textarea id="message-input" placeholder="Type a message... (Shift+Enter for new line)" rows="1"></textarea>
+                <button type="submit" id="send-btn">Send</button>
+            </form>
         </div>
-        <form id="chat-form">
-            <textarea id="message-input" placeholder="Type a message... (Shift+Enter for new line)" rows="1"></textarea>
-            <button type="submit" id="send-btn">Send</button>
-        </form>
     </div>
+    <div id="sidebar-overlay" class="hidden"></div>
     <script src="/static/app.js"></script>
 </body>
 </html>

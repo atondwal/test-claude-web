@@ -17,6 +17,38 @@ def test_index_returns_html(client):
     assert b"<!DOCTYPE html>" in response.data
 
 
+def test_index_has_sidebar(client):
+    response = client.get("/")
+    assert b'id="sidebar"' in response.data
+    assert b'id="conversation-list"' in response.data
+    assert b'id="new-chat-btn"' in response.data
+
+
+def test_index_has_sidebar_toggle(client):
+    response = client.get("/")
+    assert b'id="sidebar-toggle"' in response.data
+
+
+def test_index_has_dark_mode_toggle(client):
+    response = client.get("/")
+    assert b'id="dark-mode-toggle"' in response.data
+
+
+def test_index_has_sidebar_overlay(client):
+    response = client.get("/")
+    assert b'id="sidebar-overlay"' in response.data
+
+
+def test_index_loads_app_js(client):
+    response = client.get("/")
+    assert b'src="/static/app.js"' in response.data
+
+
+def test_index_loads_style_css(client):
+    response = client.get("/")
+    assert b'href="/static/style.css"' in response.data
+
+
 def test_chat_missing_messages_field(client):
     response = client.post("/api/chat", json={})
     assert response.status_code == 400
