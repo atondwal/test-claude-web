@@ -28,13 +28,30 @@ Browser (HTML/CSS/JS)  <-->  Flask Server  <-->  Anthropic API
 - Shows a typing/loading indicator while waiting for Claude's response
 - Responsive design that works on mobile
 
+### Sidebar — Conversation History
+
+- A collapsible sidebar on the left listing saved conversations
+- Each entry shows a title (auto-generated from the first user message, truncated to ~40 chars) and a timestamp
+- Clicking a conversation loads its messages into the chat area
+- A "New Chat" button at the top starts a fresh conversation
+- A delete button (x or trash icon) on each entry to remove it
+- Sidebar is open by default on desktop (>900px), collapsed on mobile
+- A hamburger/menu button in the header toggles the sidebar
+
 ### Visual Style
 
-- Minimal, modern look with light background
+- Minimal, modern look
 - User messages: right-aligned, colored bubble
 - Claude messages: left-aligned, neutral bubble
 - Monospace font for code blocks with syntax highlighting (optional)
-- Dark mode not required for v1
+
+### Dark Mode
+
+- Toggle button in the header (sun/moon icon) switches between light and dark themes
+- Preference saved to localStorage and restored on load
+- Respects `prefers-color-scheme` on first visit if no saved preference
+- Dark theme uses dark background (#1a1a1a), lighter text, and adjusted bubble/input colors
+- All UI elements (sidebar, header, input, messages, code blocks) adapt to the theme
 
 ## API
 
@@ -72,7 +89,7 @@ data: {"type": "done"}
 - Max tokens: 4096 (configurable via env var `CLAUDE_MAX_TOKENS`)
 - System prompt: None by default (configurable via env var `CLAUDE_SYSTEM_PROMPT`)
 - Conversation state is managed entirely on the client side (full message history sent with each request)
-- No database, no sessions, no authentication
+- No database, no sessions, no server-side authentication
 
 ## Frontend Details
 
@@ -81,6 +98,26 @@ data: {"type": "done"}
 - Uses `fetch()` with `ReadableStream` to consume SSE responses
 - Markdown rendering via a lightweight inline parser (no library required for basic formatting)
 - Input supports multi-line with Shift+Enter, Enter to send
+
+## Conversation Persistence
+
+- All conversations stored in **localStorage** under key `claude-chat-conversations`
+- Data format: JSON array of conversation objects:
+  ```json
+  [
+    {
+      "id": "uuid-string",
+      "title": "First user message truncated...",
+      "messages": [...],
+      "createdAt": "ISO timestamp",
+      "updatedAt": "ISO timestamp"
+    }
+  ]
+  ```
+- A new conversation is created automatically when the user sends their first message
+- Conversation is saved/updated after each assistant response completes
+- Title is auto-generated from the first user message (first ~40 characters)
+- No server-side storage — everything lives in the browser
 
 ## File Structure
 
@@ -102,11 +139,9 @@ data: {"type": "done"}
 - anthropic (Python SDK)
 - python-dotenv (for loading .env files)
 
-## Out of Scope (v1)
+## Out of Scope (v2)
 
 - User authentication / accounts
-- Conversation persistence / history
+- Server-side conversation storage
 - File uploads or image support
-- Multiple simultaneous conversations
-- Dark mode
 - Rate limiting
