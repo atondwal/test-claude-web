@@ -20,6 +20,7 @@
                 <h1>Claude Chat</h1>
                 <select id="model-selector" title="Select model" aria-label="Select model"></select>
                 <button id="dark-mode-toggle" title="Toggle dark mode" aria-label="Toggle dark mode"></button>
+                <button id="settings-btn" title="Settings" aria-label="Settings">&#9881;</button>
             </header>
             <div id="messages"></div>
             <div id="typing-indicator" class="hidden">
@@ -35,6 +36,17 @@
         </div>
     </div>
     <div id="sidebar-overlay" class="hidden"></div>
+    <div id="settings-modal" class="hidden">
+        <div id="settings-modal-content">
+            <h2>Settings</h2>
+            <label for="system-prompt-input">System Prompt</label>
+            <textarea id="system-prompt-input" placeholder="Enter a system prompt to guide Claude's behavior..." rows="5"></textarea>
+            <div id="settings-modal-actions">
+                <button id="settings-cancel" type="button">Cancel</button>
+                <button id="settings-save" type="button">Save</button>
+            </div>
+        </div>
+    </div>
     <script src="/static/app.js"></script>
 </body>
 </html>

@@ -11,10 +11,16 @@ const conversationList = document.getElementById("conversation-list");
 const darkModeToggle = document.getElementById("dark-mode-toggle");
 const modelSelector = document.getElementById("model-selector");
 const streamingIndicator = document.getElementById("streaming-indicator");
+const settingsBtn = document.getElementById("settings-btn");
+const settingsModal = document.getElementById("settings-modal");
+const systemPromptInput = document.getElementById("system-prompt-input");
+const settingsSave = document.getElementById("settings-save");
+const settingsCancel = document.getElementById("settings-cancel");
 
 const STORAGE_KEY = "claude-chat-conversations";
 const DARK_MODE_KEY = "claude-chat-dark-mode";
 const MODEL_KEY = "claude-chat-model";
+const SYSTEM_PROMPT_KEY = "claude-chat-system-prompt";
 
 let conversations = [];
 let currentConversationId = null;
@@ -79,6 +85,51 @@ async function loadModels() {
 modelSelector.addEventListener("change", () => {
     localStorage.setItem(MODEL_KEY, modelSelector.value);
 });
+
+// --- System Prompt Settings ---
+function getSystemPrompt() {
+    return localStorage.getItem(SYSTEM_PROMPT_KEY) || "";
+}
+
+function updateSettingsIndicator() {
+    const prompt = getSystemPrompt();
+    settingsBtn.classList.toggle("has-prompt", prompt.length > 0);
+}
+
+function openSettingsModal() {
+    systemPromptInput.value = getSystemPrompt();
+    settingsModal.classList.remove("hidden");
+    systemPromptInput.focus();
+}
+
+function closeSettingsModal() {
+    settingsModal.classList.add("hidden");
+}
+
+function saveSettings() {
+    const value = systemPromptInput.value;
+    localStorage.setItem(SYSTEM_PROMPT_KEY, value);
+    updateSettingsIndicator();
+    closeSettingsModal();
+}
+
+settingsBtn.addEventListener("click", openSettingsModal);
+settingsSave.addEventListener("click", saveSettings);
+settingsCancel.addEventListener("click", closeSettingsModal);
+
+settingsModal.addEventListener("click", (e) => {
+    if (e.target === settingsModal) {
+        closeSettingsModal();
+    }
+});
+
+document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !settingsModal.classList.contains("hidden")) {
+        closeSettingsModal();
+    }
+});
+
+updateSettingsIndicator();
 
 // --- Sidebar ---
 function initSidebarState() {
@@ -272,10 +323,15 @@ form.addEventListener("submit", async (e) => {
 
     try {
         const selectedModel = modelSelector.value || undefined;
+        const systemPrompt = getSystemPrompt();
         const response = await fetch("/api/chat", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ messages: conv.messages, model: selectedModel }),
+            body: JSON.stringify({
+                messages: conv.messages,
+                model: selectedModel,
+                system_prompt: systemPrompt,
+            }),
         });
 
         if (!response.ok) {

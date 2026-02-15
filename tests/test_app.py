@@ -253,3 +253,168 @@ def test_index_has_model_selector(client):
 def test_index_has_streaming_indicator(client):
     response = client.get("/")
     assert b'id="streaming-indicator"' in response.data
+
+
+# --- system_prompt in /api/chat ---
+
+
+@patch("app.get_anthropic_client")
+def test_chat_uses_client_system_prompt(mock_get_client, client):
+    """When system_prompt is provided in request, it should be used."""
+    mock_client = MagicMock()
+    mock_get_client.return_value = mock_client
+
+    mock_stream = MagicMock()
+    mock_stream.__enter__ = MagicMock(return_value=mock_stream)
+    mock_stream.__exit__ = MagicMock(return_value=False)
+    mock_stream.text_stream = iter(["Hi"])
+    mock_stream.get_final_message.return_value = MagicMock(
+        usage=MagicMock(output_tokens=1)
+    )
+
+    mock_client.messages.stream.return_value = mock_stream
+
+    response = client.post(
+        "/api/chat",
+        json={
+            "messages": [{"role": "user", "content": "Hi"}],
+            "system_prompt": "You are a pirate.",
+        },
+    )
+    assert response.status_code == 200
+
+    call_kwargs = mock_client.messages.stream.call_args[1]
+    assert call_kwargs["system"] == "You are a pirate."
+
+
+@patch("app.get_anthropic_client")
+def test_chat_falls_back_to_env_system_prompt_when_empty(mock_get_client, client):
+    """When system_prompt is empty, fall back to server env var."""
+    mock_client = MagicMock()
+    mock_get_client.return_value = mock_client
+
+    mock_stream = MagicMock()
+    mock_stream.__enter__ = MagicMock(return_value=mock_stream)
+    mock_stream.__exit__ = MagicMock(return_value=False)
+    mock_stream.text_stream = iter(["Hi"])
+    mock_stream.get_final_message.return_value = MagicMock(
+        usage=MagicMock(output_tokens=1)
+    )
+
+    mock_client.messages.stream.return_value = mock_stream
+
+    with patch("app.SYSTEM_PROMPT", "Server default prompt"):
+        response = client.post(
+            "/api/chat",
+            json={
+                "messages": [{"role": "user", "content": "Hi"}],
+                "system_prompt": "",
+            },
+        )
+        assert response.status_code == 200
+
+        call_kwargs = mock_client.messages.stream.call_args[1]
+        assert call_kwargs["system"] == "Server default prompt"
+
+
+@patch("app.get_anthropic_client")
+def test_chat_falls_back_to_env_system_prompt_when_omitted(mock_get_client, client):
+    """When system_prompt is not in request, fall back to server env var."""
+    mock_client = MagicMock()
+    mock_get_client.return_value = mock_client
+
+    mock_stream = MagicMock()
+    mock_stream.__enter__ = MagicMock(return_value=mock_stream)
+    mock_stream.__exit__ = MagicMock(return_value=False)
+    mock_stream.text_stream = iter(["Hi"])
+    mock_stream.get_final_message.return_value = MagicMock(
+        usage=MagicMock(output_tokens=1)
+    )
+
+    mock_client.messages.stream.return_value = mock_stream
+
+    with patch("app.SYSTEM_PROMPT", "Server default prompt"):
+        response = client.post(
+            "/api/chat",
+            json={"messages": [{"role": "user", "content": "Hi"}]},
+        )
+        assert response.status_code == 200
+
+        call_kwargs = mock_client.messages.stream.call_args[1]
+        assert call_kwargs["system"] == "Server default prompt"
+
+
+@patch("app.get_anthropic_client")
+def test_chat_no_system_when_both_empty(mock_get_client, client):
+    """When no client prompt and no env var, system should not be in kwargs."""
+    mock_client = MagicMock()
+    mock_get_client.return_value = mock_client
+
+    mock_stream = MagicMock()
+    mock_stream.__enter__ = MagicMock(return_value=mock_stream)
+    mock_stream.__exit__ = MagicMock(return_value=False)
+    mock_stream.text_stream = iter(["Hi"])
+    mock_stream.get_final_message.return_value = MagicMock(
+        usage=MagicMock(output_tokens=1)
+    )
+
+    mock_client.messages.stream.return_value = mock_stream
+
+    with patch("app.SYSTEM_PROMPT", None):
+        response = client.post(
+            "/api/chat",
+            json={
+                "messages": [{"role": "user", "content": "Hi"}],
+                "system_prompt": "",
+            },
+        )
+        assert response.status_code == 200
+
+        call_kwargs = mock_client.messages.stream.call_args[1]
+        assert "system" not in call_kwargs
+
+
+@patch("app.get_anthropic_client")
+def test_chat_client_prompt_overrides_env(mock_get_client, client):
+    """Client system_prompt should override server CLAUDE_SYSTEM_PROMPT."""
+    mock_client = MagicMock()
+    mock_get_client.return_value = mock_client
+
+    mock_stream = MagicMock()
+    mock_stream.__enter__ = MagicMock(return_value=mock_stream)
+    mock_stream.__exit__ = MagicMock(return_value=False)
+    mock_stream.text_stream = iter(["Hi"])
+    mock_stream.get_final_message.return_value = MagicMock(
+        usage=MagicMock(output_tokens=1)
+    )
+
+    mock_client.messages.stream.return_value = mock_stream
+
+    with patch("app.SYSTEM_PROMPT", "Server prompt"):
+        response = client.post(
+            "/api/chat",
+            json={
+                "messages": [{"role": "user", "content": "Hi"}],
+                "system_prompt": "Client prompt",
+            },
+        )
+        assert response.status_code == 200
+
+        call_kwargs = mock_client.messages.stream.call_args[1]
+        assert call_kwargs["system"] == "Client prompt"
+
+
+# --- system prompt UI elements ---
+
+
+def test_index_has_settings_button(client):
+    response = client.get("/")
+    assert b'id="settings-btn"' in response.data
+
+
+def test_index_has_settings_modal(client):
+    response = client.get("/")
+    assert b'id="settings-modal"' in response.data
+    assert b'id="system-prompt-input"' in response.data
+    assert b'id="settings-save"' in response.data
+    assert b'id="settings-cancel"' in response.data

@@ -53,6 +53,9 @@ def chat():
 
     model = data.get("model", MODEL)
 
+    client_system_prompt = data.get("system_prompt", "")
+    effective_system = client_system_prompt if client_system_prompt else SYSTEM_PROMPT
+
     def generate():
         try:
             kwargs = {
@@ -60,8 +63,8 @@ def chat():
                 "max_tokens": MAX_TOKENS,
                 "messages": messages,
             }
-            if SYSTEM_PROMPT:
-                kwargs["system"] = SYSTEM_PROMPT
+            if effective_system:
+                kwargs["system"] = effective_system
 
             with client.messages.stream(**kwargs) as stream:
                 for text in stream.text_stream:

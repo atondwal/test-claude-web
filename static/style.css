@@ -445,6 +445,132 @@ header h1 {
 }
 
 /* Responsive */
+/* Settings button */
+#settings-btn {
+    background: none;
+    border: none;
+    font-size: 20px;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 6px;
+    line-height: 1;
+    color: var(--text);
+    position: relative;
+}
+
+#settings-btn:hover {
+    background: var(--assistant-bg);
+}
+
+#settings-btn.has-prompt::after {
+    content: "";
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 8px;
+    height: 8px;
+    background: var(--accent);
+    border-radius: 50%;
+}
+
+/* Settings modal */
+#settings-modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: var(--overlay);
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#settings-modal.hidden {
+    display: none;
+}
+
+#settings-modal-content {
+    background: var(--chat-bg);
+    border-radius: 12px;
+    padding: 24px;
+    width: 90%;
+    max-width: 500px;
+    box-shadow: 0 8px 32px var(--shadow);
+}
+
+#settings-modal-content h2 {
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 16px;
+    color: var(--text);
+}
+
+#settings-modal-content label {
+    display: block;
+    font-size: 14px;
+    font-weight: 500;
+    margin-bottom: 8px;
+    color: var(--text);
+}
+
+#system-prompt-input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--input-border);
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: inherit;
+    resize: vertical;
+    background: var(--input-bg);
+    color: var(--input-text);
+    outline: none;
+    min-height: 100px;
+}
+
+#system-prompt-input:focus {
+    border-color: var(--accent);
+}
+
+#settings-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+#settings-cancel {
+    padding: 8px 16px;
+    border: 1px solid var(--input-border);
+    border-radius: 8px;
+    background: var(--input-bg);
+    color: var(--text);
+    font-size: 14px;
+    cursor: pointer;
+    font-family: inherit;
+}
+
+#settings-cancel:hover {
+    background: var(--sidebar-hover);
+}
+
+#settings-save {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 8px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 14px;
+    cursor: pointer;
+    font-family: inherit;
+    font-weight: 500;
+}
+
+#settings-save:hover {
+    background: var(--accent-hover);
+}
+
 @media (max-width: 900px) {
     #sidebar {
         position: fixed;
