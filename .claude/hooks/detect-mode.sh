@@ -42,7 +42,15 @@ if [ "$SPEC_CHANGED" = "true" ]; then
     git commit -m "$MSG" --no-verify 2>/dev/null || true
   fi
   echo "IMPL_MODE" > "$MODE_FILE"
-  CONTEXT="Spec changes detected and committed. Entering IMPL_MODE. Read the spec and implement it."
+  CONTEXT="Spec changes detected and committed. You are in IMPL_MODE. Read all files in spec/, read any relevant notes/, then start implementing. Use TDD — write failing tests first."
+elif [ -f "$MODE_FILE" ] && [ "$(cat "$MODE_FILE" | tr -d '[:space:]')" = "IMPL_MODE" ]; then
+  # Already in IMPL_MODE from a previous session
+  if [ -f "$CWD/TASK.md" ]; then
+    TASK=$(cat "$CWD/TASK.md")
+    CONTEXT="You are in IMPL_MODE. There is a TASK.md with your current task: $TASK — Read the spec and relevant notes, then continue working on it."
+  else
+    CONTEXT="You are in IMPL_MODE. Read the spec and relevant notes, then continue implementing."
+  fi
 else
   if [ -f "$MODE_FILE" ]; then
     MODE=$(cat "$MODE_FILE" | tr -d '[:space:]')
@@ -50,7 +58,7 @@ else
     echo "SPEC_MODE" > "$MODE_FILE"
     MODE="SPEC_MODE"
   fi
-  CONTEXT="Current mode: ${MODE:-SPEC_MODE}. In SPEC_MODE, help design specs in spec/. Use /go when ready to implement."
+  CONTEXT="You are in SPEC_MODE. Help design specs in spec/. Use /go when ready to implement."
 fi
 
 cat <<EOF
