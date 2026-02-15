@@ -45,6 +45,21 @@ Browser (HTML/CSS/JS)  <-->  Flask Server  <-->  Anthropic API
 - Claude messages: left-aligned, neutral bubble
 - Monospace font for code blocks with syntax highlighting (optional)
 
+### Streaming Indicator
+
+- While Claude is responding, show a real-time token counter below the input area (e.g., "Streaming... 142 tokens")
+- The counter updates with each SSE chunk received
+- When streaming completes, briefly show the final count (e.g., "Done — 847 tokens") for 3 seconds, then hide
+- If an error occurs mid-stream, show "Error after N tokens"
+
+### Model Selector
+
+- A dropdown in the header (between the title and dark mode toggle) to choose the Claude model
+- Available models are fetched from a new API endpoint `GET /api/models`
+- The selected model is sent with each chat request and saved to localStorage (key: `claude-chat-model`)
+- Default selection: the server's configured default model (from `CLAUDE_MODEL` env var)
+- The dropdown shows short display names (e.g., "Sonnet 4.5", "Haiku 4.5", "Opus 4") mapped from model IDs
+
 ### Dark Mode
 
 - Toggle button in the header (sun/moon icon) switches between light and dark themes
@@ -64,9 +79,12 @@ Browser (HTML/CSS/JS)  <-->  Flask Server  <-->  Anthropic API
     {"role": "user", "content": "Hello!"},
     {"role": "assistant", "content": "Hi there!"},
     {"role": "user", "content": "How are you?"}
-  ]
+  ],
+  "model": "claude-sonnet-4-5-20250929"
 }
 ```
+
+The `model` field is optional; if omitted, the server uses its configured default.
 
 **Response:** Server-Sent Events (SSE) stream of Claude's response text, enabling real-time token-by-token display.
 
@@ -74,8 +92,26 @@ Each SSE event contains a JSON payload:
 ```
 data: {"type": "content", "text": "Hello"}
 data: {"type": "content", "text": "! How"}
-data: {"type": "done"}
+data: {"type": "done", "tokens": 847}
 ```
+
+The `done` event includes the total output token count from the API response (from `usage.output_tokens`).
+
+### `GET /api/models`
+
+**Response:**
+```json
+{
+  "models": [
+    {"id": "claude-sonnet-4-5-20250929", "name": "Sonnet 4.5"},
+    {"id": "claude-haiku-4-5-20251001", "name": "Haiku 4.5"},
+    {"id": "claude-opus-4-20250514", "name": "Opus 4"}
+  ],
+  "default": "claude-sonnet-4-5-20250929"
+}
+```
+
+The model list is hardcoded on the server. The `default` field reflects the `CLAUDE_MODEL` env var.
 
 **Errors** return standard HTTP status codes with JSON body:
 ```json
