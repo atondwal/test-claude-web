@@ -60,6 +60,22 @@ Browser (HTML/CSS/JS)  <-->  Flask Server  <-->  Anthropic API
 - Default selection: the server's configured default model (from `CLAUDE_MODEL` env var)
 - The dropdown shows short display names (e.g., "Sonnet 4.5", "Haiku 4.5", "Opus 4") mapped from model IDs
 
+### System Prompt Settings
+
+- A gear/cog icon button in the header (after the dark mode toggle) opens a settings modal
+- The modal contains:
+  - A label "System Prompt"
+  - A `<textarea>` for entering the system prompt (placeholder: "Enter a system prompt to guide Claude's behavior...")
+  - A "Save" button that saves and closes the modal
+  - A "Cancel" button that discards changes and closes the modal
+- The system prompt is stored in localStorage (key: `claude-chat-system-prompt`)
+- The saved prompt is sent with each chat request via the `system_prompt` field in the POST body
+- If the user sets a prompt in the UI, it overrides the server's `CLAUDE_SYSTEM_PROMPT` env var
+- If the UI prompt is empty/blank, the server falls back to its env var (or no prompt)
+- The gear icon has a subtle visual indicator (e.g., a small dot or accent color) when a system prompt is active
+- Clicking outside the modal or pressing Escape closes it (discarding unsaved changes)
+- The modal adapts to dark mode styling
+
 ### Dark Mode
 
 - Toggle button in the header (sun/moon icon) switches between light and dark themes
@@ -80,11 +96,14 @@ Browser (HTML/CSS/JS)  <-->  Flask Server  <-->  Anthropic API
     {"role": "assistant", "content": "Hi there!"},
     {"role": "user", "content": "How are you?"}
   ],
-  "model": "claude-sonnet-4-5-20250929"
+  "model": "claude-sonnet-4-5-20250929",
+  "system_prompt": "You are a helpful coding assistant."
 }
 ```
 
 The `model` field is optional; if omitted, the server uses its configured default.
+
+The `system_prompt` field is optional. If provided and non-empty, it overrides the server's `CLAUDE_SYSTEM_PROMPT` env var for this request. If omitted or empty, the server falls back to its env var setting.
 
 **Response:** Server-Sent Events (SSE) stream of Claude's response text, enabling real-time token-by-token display.
 
@@ -123,7 +142,7 @@ The model list is hardcoded on the server. The `default` field reflects the `CLA
 - Use the `anthropic` Python SDK with streaming enabled
 - Default model: `claude-sonnet-4-5-20250929` (configurable via env var `CLAUDE_MODEL`)
 - Max tokens: 4096 (configurable via env var `CLAUDE_MAX_TOKENS`)
-- System prompt: None by default (configurable via env var `CLAUDE_SYSTEM_PROMPT`)
+- System prompt: None by default (configurable via env var `CLAUDE_SYSTEM_PROMPT`; client can override via `system_prompt` request field)
 - Conversation state is managed entirely on the client side (full message history sent with each request)
 - No database, no sessions, no server-side authentication
 
